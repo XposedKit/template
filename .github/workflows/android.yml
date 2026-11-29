@@ -37,13 +37,23 @@ jobs:
         ./gradlew publishToMavenLocal
 
     - name: Write key
+      env:
+        KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        KEY_STORE: ${{ secrets.KEY_STORE }}
+        KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
       run: |
+        if [[ -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" || -z "$KEY_STORE" || -z "$KEY_STORE_PASSWORD" ]]; then
+          echo "Signing secrets are not configured!"
+          exit 0
+        fi
+
         echo >> gradle.properties
         echo android.storeFile='keystore.jks' >> gradle.properties
-        echo android.storePassword='${{ secrets.KEY_STORE_PASSWORD }}' >> gradle.properties
-        echo android.keyAlias='${{ secrets.KEY_ALIAS }}' >> gradle.properties
-        echo android.keyPassword='${{ secrets.KEY_PASSWORD }}' >> gradle.properties
-        echo ${{ secrets.KEY_STORE }} | base64 --decode > keystore.jks
+        echo android.storePassword='$KEY_STORE_PASSWORD' >> gradle.properties
+        echo android.keyAlias='$KEY_ALIAS' >> gradle.properties
+        echo android.keyPassword='$KEY_PASSWORD' >> gradle.properties
+        echo $KEY_STORE | base64 --decode > keystore.jks
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
